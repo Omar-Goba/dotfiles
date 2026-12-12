@@ -15,4 +15,12 @@ require("core.autocmds")
 require("core.options")
 require("core.keymaps")
 vim.cmd.colorscheme("phosphor")
-require("lazy").setup("plugins")
+require("lazy").setup("plugins", {
+	ui = {
+		icons = {
+			cmd = ":", config = "C", event = "!", favorite = "*", ft = "F",
+			init = "I", import = "<", keys = "K", lazy = "z", plugin = "P",
+			runtime = "R", require = "+", source = "@", start = ">",
+		},
+	},
+})

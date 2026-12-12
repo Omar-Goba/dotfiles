@@ -8,7 +8,15 @@ return {
 		},
 		config = function()
 			local dap, dapui = require("dap"), require("dapui")
-			dapui.setup()
+			dapui.setup({
+				icons = { expanded = "v", collapsed = ">", current_frame = "*" },
+				controls = {
+					icons = {
+						pause = "=", play = ">", step_into = "v", step_over = "n", step_out = "^",
+						step_back = "<", run_last = "r", terminate = "x", disconnect = "-",
+					},
+				},
+			})
 
 			require("dap-python").setup("~/.virtualenvs/debugpy/bin/python")
 
