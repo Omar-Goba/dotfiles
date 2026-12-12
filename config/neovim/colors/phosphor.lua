@@ -13,8 +13,10 @@ local leaf = { "#54cb58", 77 }
 local green = { "#28fe14", 46 }
 local cursor = { "#38fe27", 46 }
 local mint = { "#acff91", 156 }
-local cyan = { "#61e6da", 80 }
-local orchid = { "#ee96d3", 212 }
+local cyan = { "#44eaff", 51 }
+local violet = { "#b39aff", 141 }
+local orchid = { "#ff69c9", 205 }
+local ivory = { "#fff5df", 230 }
 local amber = { "#ffcf66", 221 }
 local red = { "#ff7468", 203 }
 
@@ -31,16 +33,19 @@ local function paint(groups, fg, bg, attrs)
 	end
 end
 
--- Keep the code green. Use colour to pick out calls, exits and literal values.
+-- Green identifiers sit between violet declarations, pink branches and amber exits.
 paint("Normal NormalNC", green, black)
 paint("Identifier @variable @variable.parameter @property @variable.member", green)
-paint("Operator Delimiter @punctuation Special", leaf)
-paint("Statement Keyword PreProc @keyword", mint, nil, { bold = true })
-paint("Type @type @constructor", mint)
+paint("Delimiter @punctuation Special", muted)
+paint("Operator @operator @keyword.operator", ivory)
+paint("Statement Keyword PreProc StorageClass @keyword @keyword.function @keyword.type @keyword.modifier", violet, nil, { bold = true })
+paint("Conditional Repeat @keyword.conditional @keyword.repeat", orchid, nil, { bold = true })
+paint("Exception @keyword.return @keyword.exception @keyword.coroutine", amber, nil, { bold = true })
+paint("Include @keyword.import", cyan, nil, { bold = true })
+paint("Type @type @type.builtin @constructor", ivory)
 paint("Function @function @function.method @function.builtin", cyan)
-paint("String Character @string", { "#b2e85c", 149 })
-paint("Constant Number Float Boolean @constant", amber)
-paint("@keyword.return @keyword.exception Exception", orchid, nil, { bold = true })
+paint("String Character @string", { "#ffe390", 222 })
+paint("Constant Number Float Boolean @constant", { "#ff9659", 209 })
 paint("Comment @comment CopilotSuggestion LspInlayHint", muted)
 paint("Underlined @markup.link", cyan, nil, { underline = true })
 paint("Title Directory @markup.heading", green, nil, { bold = true })
@@ -61,6 +66,8 @@ paint("QuickFixLine PmenuSbar TelescopeSelection", mint, shade)
 paint("TelescopeMatching CmpItemAbbrMatch", amber, nil, { bold = true })
 paint("TelescopePromptPrefix TelescopeSelectionCaret MoreMsg Question ModeMsg", green)
 paint("TelescopeBorder TelescopePromptBorder TelescopeResultsBorder TelescopePreviewBorder", leaf)
+paint("PhosphorGlow", mint)
+paint("PhosphorFade", leaf)
 paint("PhosphorMode", black, green, { bold = true })
 paint("PhosphorInsert", black, cyan, { bold = true })
 paint("PhosphorVisual", black, orchid, { bold = true })

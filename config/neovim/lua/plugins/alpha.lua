@@ -18,8 +18,8 @@ return {
 		}
 		local highlights = {}
 		for i, group in ipairs({
-			"Type", "Type", "Operator", "Title", "Operator", "Comment",
-			"Type", "Title", "Title", "Operator", "Comment",
+			"PhosphorGlow", "PhosphorGlow", "PhosphorFade", "Title", "PhosphorFade", "Comment",
+			"PhosphorGlow", "Title", "Title", "PhosphorFade", "Comment",
 		}) do
 			highlights[i] = { { group, 0, -1 } }
 		end
@@ -39,7 +39,7 @@ return {
 			local button = dashboard.button(keys, label, command)
 			button.opts.width = 31
 			button.opts.cursor = 0
-			button.opts.hl_shortcut = "Type"
+			button.opts.hl_shortcut = "Title"
 			return button
 		end
 
