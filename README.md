@@ -136,10 +136,26 @@ files under `~/.dotfiles-backups/`, and only manages its marked block in `.zshrc
 ```
 
 Profiles are `core` (zsh, Git, search/navigation), `editor` (Neovim), `terminal`
-(tmux and terminal tools), and `writing` (Pandoc and XeLaTeX). If
+(tmux and terminal tools), `writing` (Pandoc and XeLaTeX) and `agents` (Pi). If
 [Gum](https://github.com/charmbracelet/gum) is already installed, the profile
 picker and confirmation use its interactive UI; otherwise the installer falls
 back to a plain terminal prompt.
+
+### coding agents
+
+[Omar-Goba/agents](https://github.com/Omar-Goba/agents) is an independent project pinned here as a submodule. With Git, Node.js 22.19+ and npm installed, run the following to set up Pi without changing your shell, editor or terminal.
+
+```sh
+./install.sh --profile agents --dry-run
+./install.sh --profile agents
+./install.sh --profile agents --doctor
+```
+
+The installer initializes the submodule if missing and leaves an existing checkout on its current revision. Standard profiles skip Pi unless you select `agents` or `all`. Use `--no-packages` to skip npm. A dry run never downloads the submodule.
+
+Pi keeps its real home directory. See the [standalone guide](https://github.com/Omar-Goba/agents#readme) for existing Git checkouts, local settings and backups. Undo an agent installation with `./agents/install.sh --restore ~/.agents-backups/pi-XXXXXX`.
+
+To develop extensions, work on a branch inside `agents/`. Push the child commit first. When ready to update the pinned version, stage `agents` and commit in dotfiles. To return a clean checkout to the recorded revision, run `git submodule update --init -- agents`.
 
 ### verification
 

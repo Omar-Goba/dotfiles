@@ -1,0 +1,6 @@
+[submodule "agents"]
+	path = agents
+	url = https://github.com/Omar-Goba/agents.git
+[submodule "vendors/fzf-git"]
+	path = vendors/fzf-git
+	url = https://github.com/junegunn/fzf-git.sh.git

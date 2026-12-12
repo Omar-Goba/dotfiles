@@ -29,7 +29,7 @@ Usage: ./install.sh [options]
 Install this dotfiles repository into the current user's home directory.
 
 Options:
-  --profile NAME[,NAME]  Select core, editor, terminal, writing, or all
+  --profile NAME[,NAME]  Select core, editor, terminal, writing, agents, or all
   --dry-run              Show packages, links, and backups without changing anything
   --no-packages          Link configuration only
   --no-tui               Use defaults/flags without the interactive chooser
@@ -75,8 +75,8 @@ has_profile() {
 add_profile() {
   local profile=$1
   case "$profile" in
-    all) PROFILES=(core editor terminal writing) ;;
-    core|editor|terminal|writing)
+    all) PROFILES=(core editor terminal writing agents) ;;
+    core|editor|terminal|writing|agents)
       has_profile "$profile" || PROFILES+=("$profile")
       ;;
     *) die "Unknown profile: $profile" ;;
@@ -108,13 +108,13 @@ choose_profiles() {
   (( NO_TUI )) && return 0
   [[ -n $PROFILE_CSV ]] && return 0
   if command -v gum >/dev/null 2>&1 && [[ -t 0 ]]; then
-    mapfile -t PROFILES < <(printf '%s\n' core editor terminal writing | gum choose --no-limit --header 'Select profiles (space toggles, enter confirms)')
+    mapfile -t PROFILES < <(printf '%s\n' core editor terminal writing agents | gum choose --no-limit --header 'Select profiles (space toggles, enter confirms)')
   elif [[ -t 0 ]]; then
     PROFILES=(core editor terminal)
     local choice profile
     while true; do
       printf '\n\033[1;38;5;141m  Configure your setup\033[0m\n'
-      for profile in core editor terminal writing; do
+      for profile in core editor terminal writing agents; do
         if has_profile "$profile"; then
           printf '  \033[38;5;78m[x]\033[0m %-8s' "$profile"
         else
@@ -125,17 +125,19 @@ choose_profiles() {
           editor) say ' Neovim' ;;
           terminal) say ' tmux and terminal tools' ;;
           writing) say ' Pandoc and XeLaTeX' ;;
+          agents) say ' Pi extensions and settings' ;;
         esac
       done
-      read -r -p 'Toggle [c/e/t/w], [a]ll, or [enter] to continue: ' choice
+      read -r -p 'Toggle [c/e/t/w/p], [a]ll, or [enter] to continue: ' choice
       case "$choice" in
         '') break ;;
-        a|A) PROFILES=(core editor terminal writing) ;;
+        a|A) PROFILES=(core editor terminal writing agents) ;;
         c|C) profile=core ;;
         e|E) profile=editor ;;
         t|T) profile=terminal ;;
         w|W) profile=writing ;;
-        *) warn 'Choose c, e, t, w, a, or Enter.'; continue ;;
+        p|P) profile=agents ;;
+        *) warn 'Choose c, e, t, w, p, a, or Enter.'; continue ;;
       esac
       [[ $choice == a || $choice == A ]] && continue
       if has_profile "$profile"; then
@@ -418,22 +420,51 @@ parse_args() {
   done
 }
 
+setup_agents() {
+  local installer="$SCRIPT_DIR/agents/install.sh"
+  set --
+  if [[ ! -x $installer ]]; then
+    if (( DOCTOR )); then die 'Agents submodule is not initialized.'; fi
+    run git -C "$SCRIPT_DIR" submodule update --init -- agents
+    if (( DRY_RUN )); then return; fi
+  fi
+  if (( DOCTOR )); then "$installer" --doctor; return; fi
+  if (( NO_PACKAGES )); then set -- "$@" --no-packages; fi
+  if (( DRY_RUN )); then set -- "$@" --dry-run; fi
+  "$installer" "$@"
+}
+
 main() {
   parse_args "$@"
   detect_platform
-  if (( DOCTOR )); then doctor; return; fi
-  if [[ -n $RESTORE_DIR ]]; then show_restore_plan "$RESTORE_DIR"; confirm; restore "$RESTORE_DIR"; return; fi
   parse_profiles
+  if (( DOCTOR )); then
+    if has_profile agents; then
+      setup_agents
+      if (( ${#PROFILES[@]} == 1 )); then return; fi
+    fi
+    doctor
+    return
+  fi
+  if [[ -n $RESTORE_DIR ]]; then show_restore_plan "$RESTORE_DIR"; confirm; restore "$RESTORE_DIR"; return; fi
   render_header
   choose_profiles
+  local agents_only=0
+  if has_profile agents && (( ${#PROFILES[@]} == 1 )); then agents_only=1; fi
   collect_packages
   say "Profiles: ${PROFILES[*]}"
-  show_package_plan
+  if (( ! agents_only )); then show_package_plan; fi
   say 'Configuration plan:'
-  show_link_plan
+  if (( ! agents_only )); then show_link_plan; fi
+  if has_profile agents; then
+    say '  initialize agents if missing and link Pi files under ~/.pi/agent'
+    if (( ! NO_PACKAGES )); then say '  install missing Pi and restore agent dependencies with npm'; fi
+  fi
   (( DRY_RUN )) && say 'Mode: dry run'
   confirm
-  install_packages
+  if (( ! agents_only )); then install_packages; fi
+  if has_profile agents; then setup_agents; fi
+  if (( agents_only )); then return 0; fi
   activate_configs
   setup_editor
   if (( ! DRY_RUN )); then
