@@ -7,9 +7,6 @@ g.maplocalleader = " "
 -- set syntax
 vim.cmd("syntax enable")
 
--- set up colorscheme
-opt.termguicolors = true
-
 -- column and row limits
 -- opt.colorcolumn = "80"
 opt.scrolloff = 5
