@@ -106,15 +106,6 @@ end, { noremap = true, silent = true, desc = "LSP find all references" })
 -- lazygit
 k.set("n", "<leader>lg", ":LazyGit<CR>", { desc = "LazyGit" })
 
--- code companion
--- nvim.api.nvim_set_keymap("v", "<Leader>ce", "", {
---   callback = function()
---     require("codecompanion").prompt("explain in one paragraph")
---   end,
---   noremap = true,
---   silent = true,
--- })
-
 -- signature
 local function insert_signature()
 	local lines = {
