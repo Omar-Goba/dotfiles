@@ -7,6 +7,11 @@ g.maplocalleader = " "
 -- set syntax
 vim.cmd("syntax enable")
 
+-- Let commands and searches borrow the global status line.
+opt.cmdheight = 0
+opt.showmode = false
+opt.showcmdloc = "statusline"
+
 -- column and row limits
 -- opt.colorcolumn = "80"
 opt.scrolloff = 5

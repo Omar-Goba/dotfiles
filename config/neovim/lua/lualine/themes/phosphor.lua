@@ -1,5 +1,11 @@
 return {
-	normal = { a = "PhosphorMode", b = "PhosphorBranch", c = "StatusLine", z = "StatusLine" },
+	normal = {
+		a = "PhosphorMode",
+		b = "PhosphorStatus",
+		c = "PhosphorFile",
+		x = "PhosphorStatus",
+		y = "PhosphorStatus",
+	},
 	insert = { a = "PhosphorInsert" },
 	visual = { a = "PhosphorVisual" },
 	command = { a = "PhosphorCommand" },

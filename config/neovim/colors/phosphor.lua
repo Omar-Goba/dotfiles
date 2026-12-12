@@ -73,7 +73,8 @@ paint("PhosphorInsert", black, cyan, { bold = true })
 paint("PhosphorVisual", black, orchid, { bold = true })
 paint("PhosphorCommand", black, amber, { bold = true })
 paint("PhosphorReplace", black, red, { bold = true })
-paint("PhosphorBranch", mint, shade)
+paint("PhosphorStatus", muted, black)
+paint("PhosphorFile", green, black)
 
 -- Keep warnings and errors distinct even on a green screen.
 paint("Error ErrorMsg DiagnosticError Removed GitSignsDelete", red)

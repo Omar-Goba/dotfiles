@@ -14,43 +14,11 @@ vim.api.nvim_create_autocmd("BufWritePost", {
 })
 
 vim.api.nvim_create_autocmd("BufWritePre", {
-	pattern = { "*" },
-	callback = function()
-		local filetype = vim.bo.filetype
-		local allowed_filetypes = {
-			"lua",
-			"python",
-			"javascript",
-			"typescript",
-			"json",
-			"yaml",
-			"html",
-			"css",
-			"scss",
-			"markdown",
-			"latex",
-			"c",
-			"cpp",
-			"java",
-			"rust",
-			"go",
-			"bash",
-			"sh",
-			"zsh",
-			"vim",
-			"lua",
-			"yaml",
-			"json",
-			"html",
-			"css",
-			"scss",
-			"markdown",
-			"latex",
-			"c",
-			"cpp",
-			"java",
-		}
-		vim.lsp.buf.format()
+	callback = function(event)
+		local clients = vim.lsp.get_clients({ bufnr = event.buf, method = "textDocument/formatting" })
+		if #clients > 0 then
+			vim.lsp.buf.format({ bufnr = event.buf })
+		end
 	end,
 })
 
