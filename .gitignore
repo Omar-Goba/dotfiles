@@ -2,3 +2,4 @@
 *.log
 *.bak
 config/uv/uv-receipt.json
+/config/git/local

@@ -55,3 +55,6 @@
     remote   = yellow
     upstream = green
     plain    = blue
+
+[include]
+    path = local
