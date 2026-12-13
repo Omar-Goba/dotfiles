@@ -157,6 +157,20 @@ Pi keeps its real home directory. See the [standalone guide](https://github.com/
 
 To develop extensions, work on a branch inside `agents/`. Push the child commit first. When ready to update the pinned version, stage `agents` and commit in dotfiles. To return a clean checkout to the recorded revision, run `git submodule update --init -- agents`.
 
+### copy the last command
+
+At the next Zsh prompt, press the keys in sequence. Your current draft stays intact.
+
+| Keys | Clipboard contents |
+| --- | --- |
+| `Ctrl-X` then `Ctrl-Y` | Previous command and its output |
+| `Ctrl-X` then `Ctrl-O` | Output only |
+| `Ctrl-X` then `c` | Command only, including outside tmux |
+
+Output comes from the current tmux pane between two timestamped prompts. It includes stdout and stderr together as displayed. If the command has scrolled out of history, the clipboard stays unchanged. Nothing is rerun. Use `pbcopy` on macOS, `wl-copy` on Wayland or `xclip` on X11.
+
+Run `./tests/copy-last.sh` to test the shortcuts with a temporary clipboard.
+
 ### verification
 
 The repository includes an isolated-home smoke test for linking, repeat runs,

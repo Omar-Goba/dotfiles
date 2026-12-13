@@ -1666,3 +1666,105 @@ function funcs() {
     { [[ -n "$pattern" ]] && grep -i "$pattern" || cat; } | \
     sort
 }
+
+# Copy the last command (Ctrl-X c), output (Ctrl-X Ctrl-O), or both
+# (Ctrl-X Ctrl-Y). Only read tmux scrollback when a widget is invoked.
+# Requires: pbcopy, wl-copy, or xclip. Output needs the two-line prompt in prompt.zsh.
+function _dotfiles_record_command() {
+  typeset -g _dotfiles_last_command="$1"
+}
+
+# Locate the most recent completed block using the timestamp and arrow in PS1.
+function _dotfiles_last_output() {
+  emulate -L zsh
+  local pane line part
+  local -a lines input
+  local header='^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\] '
+  local -i i end=0
+  pane=$(command tmux capture-pane -pJ -S - -t "$TMUX_PANE" 2>/dev/null) || return 1
+  lines=("${(@f)pane}")
+  input=("${(@f)1}")
+  for (( i=${#lines}-1; i>=1; i-- )); do
+    [[ ${lines[i]} =~ $header && ${lines[i+1]} == ' ->'* ]] || continue
+    # Exclude the current draft and skip any empty prompts.
+    if (( ! end )) || [[ ${lines[i+1]} == ' ->' || ${lines[i+1]} == ' -> ' ]]; then
+      end=$((i-1))
+      continue
+    fi
+
+    # tmux -J joins soft wraps, but ZLE may explicitly start a new row.
+    # Check the input against preexec before copying any pane content.
+    input[1]=" -> $input[1]"
+    for part in "${input[@]}"; do
+      (( ++i <= end )) || return 1
+      line=${lines[i]}
+      while [[ $part == "$line"?* ]] && (( i < end )); do
+        line+=${lines[++i]}
+      done
+      # Later lines may have a Zsh continuation prompt.
+      [[ $line == *"$part" ]] || return 1
+    done
+    print -rn -- "${(F)lines[i+1,end]}"
+    return 0
+  done
+  return 1
+}
+
+function _dotfiles_copy_last() {
+  emulate -L zsh
+  local cmd="$_dotfiles_last_command" output payload
+  local -a clipboard
+  if [[ -z $cmd ]]; then
+    zle -M 'No previous command in this shell'
+    return 1
+  fi
+  if (( $+commands[pbcopy] )); then
+    clipboard=(pbcopy)
+  elif [[ -n $WAYLAND_DISPLAY ]] && (( $+commands[wl-copy] )); then
+    clipboard=(wl-copy)
+  elif (( $+commands[xclip] )); then
+    clipboard=(xclip -selection clipboard)
+  else
+    zle -M 'Install pbcopy, wl-copy or xclip to copy'
+    return 1
+  fi
+
+  payload=$cmd
+  if [[ $WIDGET != copy-last-command ]]; then
+    if [[ -z $TMUX_PANE ]] || ! (( $+commands[tmux] )); then
+      zle -M 'Copying output requires tmux'
+      return 1
+    fi
+    output=$(_dotfiles_last_output "$cmd") || {
+      zle -M 'Last command not found in tmux scrollback'
+      return 1
+    }
+    if [[ $WIDGET == copy-last-output ]]; then
+      payload=$output
+    elif [[ -n $output ]]; then
+      payload+=$'\n'$output
+    fi
+    if [[ -z $payload ]]; then
+      zle -M 'No output to copy'
+      return 1
+    fi
+  fi
+
+  if print -rn -- "$payload" | command "${clipboard[@]}"; then
+    zle -M 'Copied to clipboard'
+  else
+    zle -M 'Clipboard copy failed'
+    return 1
+  fi
+}
+
+if [[ -o interactive ]]; then
+  autoload -Uz add-zsh-hook
+  add-zsh-hook preexec _dotfiles_record_command
+  zle -N copy-last-command _dotfiles_copy_last
+  zle -N copy-last-output _dotfiles_copy_last
+  zle -N copy-last-block _dotfiles_copy_last
+  bindkey '^Xc' copy-last-command
+  bindkey '^X^O' copy-last-output
+  bindkey '^X^Y' copy-last-block
+fi
