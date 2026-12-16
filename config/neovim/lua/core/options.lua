@@ -7,6 +7,9 @@ g.maplocalleader = " "
 -- set syntax
 vim.cmd("syntax enable")
 
+-- Thin bar in Insert mode, full block everywhere else.
+opt.guicursor = "a:block,i:ver20"
+
 -- Let commands and searches borrow the global status line.
 opt.cmdheight = 0
 opt.showmode = false
