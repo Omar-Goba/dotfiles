@@ -15,6 +15,8 @@ return {
 		},
 		config = function()
 				require("mason-lspconfig").setup({
+					-- Python servers are enabled explicitly in lsp-config.lua.
+					automatic_enable = { exclude = { "pyright", "ruff", "ruff_lsp" } },
 					ensure_installed = {
 						"lua_ls",
 						"pyright",
@@ -42,8 +44,6 @@ return {
 				require("mason-null-ls").setup({
 					ensure_installed = {
 						"stylua",
-						"mypy",
-						"black",
 						"clang-format",
 						"prettierd",
 						"yamllint",

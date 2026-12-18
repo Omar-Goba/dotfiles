@@ -1,6 +1,9 @@
 return {
 	"neovim/nvim-lspconfig",
 	lazy = false,
+	-- Have Mason's binaries and LSP handlers ready before the first FileType event.
+	priority = 100,
+	dependencies = { "williamboman/mason.nvim", "hrsh7th/cmp-nvim-lsp" },
 	config = function()
 		local capabilities = require("cmp_nvim_lsp").default_capabilities()
 
@@ -22,10 +25,18 @@ return {
 			filetypes = { "lua" },
 		})
 
-		-- lspconfig.pyright.setup({
-		--   capabilities = capabilities,
-		--   filetypes = { "python" },
-		-- })
+		vim.lsp.config("pyright", {
+			capabilities = capabilities,
+			settings = { pyright = { disableOrganizeImports = true } },
+			before_init = function(_, config)
+				local python = vim.fs.joinpath(config.root_dir or vim.fn.getcwd(), ".venv", "bin", "python")
+				if vim.fn.executable(python) == 1 then
+					config.settings.python.pythonPath = python
+				end
+			end,
+		})
+		vim.lsp.config("ruff", { capabilities = capabilities })
+		vim.lsp.enable({ "pyright", "ruff" })
 
 		lspconfig.tailwindcss.setup({
 			capabilities = capabilities,
@@ -54,11 +65,6 @@ return {
 		lspconfig.clangd.setup({
 			capabilities = capabilities,
 			filetypes = { "c", "cpp" },
-		})
-
-		lspconfig.ruff.setup({
-			capabilities = capabilities,
-			filetypes = { "python" },
 		})
 
 		lspconfig.rust_analyzer.setup({

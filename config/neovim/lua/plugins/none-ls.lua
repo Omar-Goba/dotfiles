@@ -11,36 +11,6 @@ return {
 				-- Lua formatting
 				formatting.stylua,
 
-				-- Python formatting
-				formatting.black,
-				--
-				-- custom mypy with virtualenv support
-				diagnostics.mypy.with({
-					extra_args = function()
-						-- local virtual = os.getenv("VIRTUAL_ENV") or os.getenv("CONDA_PREFIX") or "/usr"
-						local uv = vim.loop
-						local cwd = uv.cwd()
-						local venv_path = cwd .. "/.venv"
-
-						-- Check if .venv exists and is a directory
-						local stat = uv.fs_stat(venv_path)
-						local virtual = os.getenv("VIRTUAL_ENV") or os.getenv("CONDA_PREFIX")
-
-						if stat and stat.type == "directory" then
-							if not virtual then
-								virtual = venv_path
-								-- Inject into environment variables
-								vim.fn.setenv("VIRTUAL_ENV", virtual)
-							end
-						else
-							-- Fallback if no .venv and no env vars
-							virtual = virtual or "/usr"
-						end
-						-- print(vim.inspect(virtual))
-						return { "--python-executable", virtual .. "/bin/python3" }
-					end,
-				}),
-
 				-- C/C++ formatting
 				formatting.clang_format,
 
