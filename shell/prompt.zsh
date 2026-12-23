@@ -26,21 +26,55 @@ function get_battery() {
     fi
 }
 
-# Returns the current Git branch name in the format " {branch}" if inside a Git repository.
-# If not in a Git repository or if git is not installed, the function outputs nothing.
-function git_branch() {
-    if ! command -v git >/dev/null 2>&1 || ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-        return
-    fi
-    local branch
-    # Try to get the branch name. If in detached HEAD state, fall back to short commit hash.
-    branch=$(git symbolic-ref --quiet HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)
-    [ -n "$branch" ] && echo " {${branch##refs/heads/}}"
+# Use the shared git wrapper, including ._repo layouts. Only compare local refs.
+function _dotfiles_prompt_git() {
+  _dotfiles_branch=''
+  command -v git >/dev/null || return 0
+  local branch counts ahead behind
+  if branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null); then
+    counts=$(GIT_NO_LAZY_FETCH=1 git rev-list --left-right --count 'HEAD...@{upstream}' 2>/dev/null) || counts=''
+  else
+    branch=$(git rev-parse --short HEAD 2>/dev/null) || return 0
+  fi
+  _dotfiles_branch=" %F{#44eaff}{${branch//\%/%%}"
+  if [[ -n $counts ]]; then
+    read -r ahead behind <<< "$counts"
+    (( ahead )) && _dotfiles_branch+=" %F{#acff91}↑$ahead"
+    (( behind )) && _dotfiles_branch+=" %F{#ffcf66}↓$behind"
+  fi
+  _dotfiles_branch+="%F{#44eaff}}%f"
 }
 
-# Set the prompt to include the current date and time, the current working
-# directory (abbreviated to the last segment), and the current Git branch if
-# applicable.
-export PS1="%B[\$(date +%Y-%m-%dT%H:%M:%S)] %1~\$(git_branch) 
- -> %b"
+zmodload zsh/datetime
+autoload -Uz add-zsh-hook
+function _dotfiles_prompt_start() {
+  typeset -g _dotfiles_started=$EPOCHREALTIME
+}
 
+function _dotfiles_prompt_ready() {
+  local elapsed env_name
+  _dotfiles_context=''
+  if [[ -n $VIRTUAL_ENV || -n $CONDA_DEFAULT_ENV ]]; then
+    env_name=${VIRTUAL_ENV:t}
+    env_name=${env_name:-$CONDA_DEFAULT_ENV}
+    _dotfiles_context+=" %F{#b39aff}(${env_name//\%/%%})%f"
+  fi
+  if [[ -n $_dotfiles_started ]]; then
+    (( elapsed = EPOCHREALTIME - _dotfiles_started ))
+    if (( elapsed >= 2 )); then
+      printf -v elapsed '%.1fs' "$elapsed"
+      _dotfiles_context+=" %F{#ffcf66}$elapsed%f"
+    fi
+    unset _dotfiles_started
+  fi
+  _dotfiles_prompt_git
+}
+
+add-zsh-hook preexec _dotfiles_prompt_start
+add-zsh-hook precmd _dotfiles_prompt_ready
+setopt promptsubst
+# Expand dynamic data once. Keep the timestamp and arrow in sync with copy-last.
+PS1='%F{#65a472}[%D{%H:%M:%S}]%f '
+[[ -n $SSH_CONNECTION || -n $SSH_TTY ]] && PS1+='%F{#ffcf66}%n@%m%f '
+PS1+='%B%F{#28fe14}%2~%f%b${_dotfiles_branch}${_dotfiles_context}
+ %B%(?.%F{#28fe14}.%F{#ff7468})->%f%b '

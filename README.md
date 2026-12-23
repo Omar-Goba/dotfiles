@@ -182,6 +182,15 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 Use uppercase `D` to detach, `N` for next window, `F` to find a window and
 `B` to send the prefix. Reload the bindings with `Alt-Space r`.
 
+### shell prompt
+
+The two-line prompt shows local time, the last two path components and the
+branch. Mint `↑` and amber `↓` count commits ahead of and behind the locally
+known upstream. Zero counts disappear. The prompt never fetches or scans
+changed files. SSH sessions show the host, Python environments appear in
+violet, and commands taking at least two seconds show elapsed time.
+The arrow turns red on failure. Run `zsh tests/prompt.zsh` to check Git states.
+
 ### copy the last command
 
 At the next Zsh prompt, press the keys in sequence. Your current draft stays intact.

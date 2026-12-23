@@ -1633,7 +1633,7 @@ function _dotfiles_last_output() {
   emulate -L zsh
   local pane line part
   local -a lines input
-  local header='^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\] '
+  local header='^\[([0-9]{4}-[0-9]{2}-[0-9]{2}T)?[0-9]{2}:[0-9]{2}:[0-9]{2}\] '
   local -i i end=0
   pane=$(command tmux capture-pane -pJ -S - -t "$TMUX_PANE" 2>/dev/null) || return 1
   lines=("${(@f)pane}")
