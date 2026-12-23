@@ -166,6 +166,22 @@ Press Enter to switch or create, Ctrl-N for a fresh session in the highlighted
 directory, or Ctrl-W to pick one of its Git worktrees. Esc cancels.
 Use `Alt-Space P` for the previous window.
 
+### tmux popups
+
+Press `Alt-Space`, then a key. Popups start in the active pane's directory.
+
+| Key | Popup |
+| --- | --- |
+| `p` | Workspaces |
+| `g` | LazyGit |
+| `d` | LazyDocker if installed, otherwise pick a container with fzf. Enter follows logs, Ctrl-E opens a shell. |
+| `b` | btop |
+| `f` | Find and preview files, then open the selection in Neovim |
+| `n` | Shared scratchpad. Save with `:wq` to `$XDG_DATA_HOME/tmux/scratch.md` (defaults to `~/.local/share/tmux/scratch.md`). |
+
+Use uppercase `D` to detach, `N` for next window, `F` to find a window and
+`B` to send the prefix. Reload the bindings with `Alt-Space r`.
+
 ### copy the last command
 
 At the next Zsh prompt, press the keys in sequence. Your current draft stays intact.
