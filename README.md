@@ -157,6 +157,15 @@ Pi keeps its real home directory. See the [standalone guide](https://github.com/
 
 To develop extensions, work on a branch inside `agents/`. Push the child commit first. When ready to update the pinned version, stage `agents` and commit in dotfiles. To return a clean checkout to the recorded revision, run `git submodule update --init -- agents`.
 
+### workspaces
+
+Run `mux [query]` or press `Alt-Space p` in tmux. Live sessions show their
+branch, pane count and starting directory. `*` marks the current session,
+`+` another session and `-` a directory from zoxide or common project roots.
+Press Enter to switch or create, Ctrl-N for a fresh session in the highlighted
+directory, or Ctrl-W to pick one of its Git worktrees. Esc cancels.
+Use `Alt-Space P` for the previous window.
+
 ### copy the last command
 
 At the next Zsh prompt, press the keys in sequence. Your current draft stays intact.

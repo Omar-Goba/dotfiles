@@ -1447,56 +1447,10 @@ function gwrm() {
 
 ## tmux Sessionizer ##
 
-# Function: mux
-# Description:
-#   fzf over zoxide history and common project dirs. Attach-or-create a tmux
-#   session named after the selected directory.
-#
-# Usage:
-#   mux [query]
-#
-# Requires: tmux, fzf. Optional: zoxide (for ranked results).
+# Usage: mux [query] -- switch sessions, open a project, or browse worktrees.
+# Requires: tmux, fzf. Optional: zoxide for ranked project history.
 function mux() {
-  if ! command -v tmux >/dev/null 2>&1; then
-    echo "Error: tmux is not installed." >&2
-    return 1
-  fi
-  if ! command -v fzf >/dev/null 2>&1; then
-    echo "Error: fzf is not installed." >&2
-    return 1
-  fi
-
-  local candidates=""
-
-  if command -v zoxide >/dev/null 2>&1; then
-    candidates="$(zoxide query -l 2>/dev/null)"
-  fi
-
-  for base in "$HOME" "$HOME/dev" "$HOME/projects" "$HOME/work" "$HOME/code"; do
-    [[ -d "$base" ]] && candidates+=$'\n'"$(find "$base" -maxdepth 1 -mindepth 1 -type d 2>/dev/null)"
-  done
-
-  local selected
-  selected="$(print -r -- "$candidates" | sort -u | grep -v '^$' | sed "s|$HOME|~|g" | \
-    fzf --height=45% --reverse --prompt='session> ' --query="${1:-}" \
-        --preview="ls \"\$(echo {} | sed 's|~|$HOME|g')\" 2>/dev/null | head -20")"
-
-  [[ -z "$selected" ]] && return 0
-  selected="${selected/#\~/$HOME}"
-
-  local session_name
-  session_name="$(basename "$selected" | tr '.:/ ' '____')"
-
-  if [[ -z "$TMUX" ]]; then
-    tmux new-session -A -s "$session_name" -c "$selected"
-  else
-    if tmux has-session -t "=$session_name" 2>/dev/null; then
-      tmux switch-client -t "=$session_name"
-    else
-      tmux new-session -d -s "$session_name" -c "$selected"
-      tmux switch-client -t "=$session_name"
-    fi
-  fi
+  zsh -f "${DOTFILES_DIR:-$HOME/dotfiles}/config/tmux/scripts/workspaces.zsh" "$@"
 }
 
 ## Docker fzf Pickers ##
