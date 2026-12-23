@@ -164,7 +164,7 @@ branch, pane count and starting directory. `*` marks the current session,
 `+` another session and `-` a directory from zoxide or common project roots.
 Press Enter to switch or create, Ctrl-N for a fresh session in the highlighted
 directory, or Ctrl-W to pick one of its Git worktrees. Esc cancels.
-Use `Alt-Space p` for the previous window.
+Use `Alt-Space p` for the previous window and `Alt-Space n` for the next.
 
 ### tmux popups
 
@@ -177,9 +177,9 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 | `d` | LazyDocker if installed, otherwise pick a container with fzf. Enter follows logs, Ctrl-E opens a shell. |
 | `b` | btop |
 | `f` | Find and preview files, then open the selection in Neovim |
-| `n` | Shared scratchpad. Save with `:wq` to `$XDG_DATA_HOME/tmux/scratch.md` (defaults to `~/.local/share/tmux/scratch.md`). |
+| `N` | Shared scratchpad. Save with `:wq` to `$XDG_DATA_HOME/tmux/scratch.md` (defaults to `~/.local/share/tmux/scratch.md`). |
 
-Use uppercase `D` to detach, `N` for next window, `F` to find a window and
+Use uppercase `D` to detach, `F` to find a window and
 `B` to send the prefix. Reload the bindings with `Alt-Space r`.
 
 ### shell prompt
