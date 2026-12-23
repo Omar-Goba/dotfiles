@@ -159,12 +159,12 @@ To develop extensions, work on a branch inside `agents/`. Push the child commit 
 
 ### workspaces
 
-Run `mux [query]` or press `Alt-Space p` in tmux. Live sessions show their
+Run `mux [query]` or press `Alt-Space P` in tmux. Live sessions show their
 branch, pane count and starting directory. `*` marks the current session,
 `+` another session and `-` a directory from zoxide or common project roots.
 Press Enter to switch or create, Ctrl-N for a fresh session in the highlighted
 directory, or Ctrl-W to pick one of its Git worktrees. Esc cancels.
-Use `Alt-Space P` for the previous window.
+Use `Alt-Space p` for the previous window.
 
 ### tmux popups
 
@@ -172,7 +172,7 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 
 | Key | Popup |
 | --- | --- |
-| `p` | Workspaces |
+| `P` | Workspaces |
 | `g` | LazyGit |
 | `d` | LazyDocker if installed, otherwise pick a container with fzf. Enter follows logs, Ctrl-E opens a shell. |
 | `b` | btop |
