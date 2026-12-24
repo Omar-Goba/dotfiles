@@ -8,6 +8,26 @@ function need() {
 }
 
 case $1 in
+  keys)
+    need fzf
+    # Prefix notes include tmux's own descriptions. Use raw commands for
+    # other tables, where list-keys -N can omit the space after the key.
+    prefix=$(tmux show-options -gv prefix)
+    {
+      tmux list-keys -Na -T prefix | awk '{ print "prefix          " $0 }'
+      tmux list-keys | awk '
+        /^bind-key/ {
+          sub(/^bind-key +(-r +)?-T +/, "")
+          if ($1 == "prefix") next
+          table = $1
+          sub(/^[^ ]+ +/, "")
+          printf "%-16s%s\n", table, $0
+        }'
+    } | fzf --reverse --no-multi --prompt='KEYS > ' --pointer='>' \
+      --header="prefix = $prefix   root = direct   esc close" \
+      --color='prompt:#28fe14,header:#65a472,hl:#44eaff,fg+:#acff91,bg+:#0c3017,pointer:#28fe14' \
+      --preview='printf "%s\n" {}' --preview-window=down:4:wrap >/dev/null || [[ $? == 130 ]]
+    ;;
   git)
     need lazygit
     source "${0:A:h:h:h:h}/shell/git.zsh" || exit 1
@@ -58,5 +78,5 @@ case $1 in
     fi
     exec docker logs --tail 200 -f "$container"
     ;;
-  *) print -u2 'Expected git, system, notes, files or docker'; exit 1 ;;
+  *) print -u2 'Expected keys, git, system, notes, files or docker'; exit 1 ;;
 esac

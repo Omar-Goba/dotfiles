@@ -197,6 +197,7 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 
 | Key | Popup |
 | --- | --- |
+| `H` | Search live tmux bindings by key, table or description. Enter or Esc closes the list without executing anything. |
 | `P` | Workspaces |
 | `S` | Snake (Python 3 with curses). Move with hjkl, WASD or arrows. Space pauses, r restarts after a loss, q exits. |
 | `g` | LazyGit |
