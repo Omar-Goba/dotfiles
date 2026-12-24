@@ -1,3 +1,5 @@
+require("core.phosphor")
+
 -- uiua filetype
 vim.filetype.add({ extension = { ua = "uiua" } })
 

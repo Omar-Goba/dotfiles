@@ -1,8 +1,7 @@
 -- init some vars to make code clean
 local k = vim.keymap
 
--- map the semicolon to colon
-k.set("n", ";", ":", { desc = "Map semicolon to colon" })
+k.set({ "n", "x" }, ";", ":", { desc = "Command line" })
 
 -- quick save
 k.set("n", "<leader>w", ":w<CR>", { desc = "Quick save" })
@@ -24,6 +23,18 @@ k.set("n", "<M-h>", ":vertical resize -5<CR>", { desc = "Resize pane left" })
 k.set("n", "<M-j>", ":resize +5<CR>", { desc = "Resize pane down" })
 k.set("n", "<M-k>", ":resize -5<CR>", { desc = "Resize pane up" })
 k.set("n", "<M-l>", ":vertical resize +5<CR>", { desc = "Resize pane right" })
+
+-- toggle Copilot suggestions across all buffers
+k.set("n", "<leader>tc", function()
+	local enabled = vim.g.copilot_enabled
+	if enabled == 0 or enabled == false then
+		vim.cmd("Copilot enable")
+		vim.notify("Copilot on")
+	else
+		vim.cmd("Copilot disable")
+		vim.notify("Copilot off")
+	end
+end, { desc = "Toggle Copilot suggestions" })
 
 -- init a terminal buffer
 k.set("n", "<leader>tt", ":below 10sp term://zsh<CR>", { desc = "Open terminal in a pane" })
