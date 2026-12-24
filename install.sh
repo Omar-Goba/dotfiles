@@ -29,7 +29,7 @@ Usage: ./install.sh [options]
 Install this dotfiles repository into the current user's home directory.
 
 Options:
-  --profile NAME[,NAME]  Select core, editor, terminal, writing, agents, or all
+  --profile NAME[,NAME]  Select core, editor, terminal, writing, agents, arcade, or all
   --dry-run              Show packages, links, and backups without changing anything
   --no-packages          Link configuration only
   --no-tui               Use defaults/flags without the interactive chooser
@@ -75,8 +75,8 @@ has_profile() {
 add_profile() {
   local profile=$1
   case "$profile" in
-    all) PROFILES=(core editor terminal writing agents) ;;
-    core|editor|terminal|writing|agents)
+    all) PROFILES=(core editor terminal writing agents arcade) ;;
+    core|editor|terminal|writing|agents|arcade)
       has_profile "$profile" || PROFILES+=("$profile")
       ;;
     *) die "Unknown profile: $profile" ;;
@@ -108,13 +108,13 @@ choose_profiles() {
   (( NO_TUI )) && return 0
   [[ -n $PROFILE_CSV ]] && return 0
   if command -v gum >/dev/null 2>&1 && [[ -t 0 ]]; then
-    mapfile -t PROFILES < <(printf '%s\n' core editor terminal writing agents | gum choose --no-limit --header 'Select profiles (space toggles, enter confirms)')
+    mapfile -t PROFILES < <(printf '%s\n' core editor terminal writing agents arcade | gum choose --no-limit --header 'Select profiles (space toggles, enter confirms)')
   elif [[ -t 0 ]]; then
     PROFILES=(core editor terminal)
     local choice profile
     while true; do
       printf '\n\033[1;38;5;141m  Configure your setup\033[0m\n'
-      for profile in core editor terminal writing agents; do
+      for profile in core editor terminal writing agents arcade; do
         if has_profile "$profile"; then
           printf '  \033[38;5;78m[x]\033[0m %-8s' "$profile"
         else
@@ -125,19 +125,21 @@ choose_profiles() {
           editor) say ' Neovim' ;;
           terminal) say ' tmux and terminal tools' ;;
           writing) say ' Pandoc and XeLaTeX' ;;
+          arcade) say ' optional Phosphor Arcade for tmux' ;;
           agents) say ' Pi extensions and settings' ;;
         esac
       done
-      read -r -p 'Toggle [c/e/t/w/p], [a]ll, or [enter] to continue: ' choice
+      read -r -p 'Toggle [c/e/t/w/p/g], [a]ll, or [enter] to continue: ' choice
       case "$choice" in
         '') break ;;
-        a|A) PROFILES=(core editor terminal writing agents) ;;
+        a|A) PROFILES=(core editor terminal writing agents arcade) ;;
         c|C) profile=core ;;
         e|E) profile=editor ;;
         t|T) profile=terminal ;;
         w|W) profile=writing ;;
         p|P) profile=agents ;;
-        *) warn 'Choose c, e, t, w, p, a, or Enter.'; continue ;;
+        g|G) profile=arcade ;;
+        *) warn 'Choose c, e, t, w, p, g, a, or Enter.'; continue ;;
       esac
       [[ $choice == a || $choice == A ]] && continue
       if has_profile "$profile"; then
@@ -517,38 +519,68 @@ setup_agents() {
   "$installer" "$@"
 }
 
+setup_arcade() {
+  local source="$SCRIPT_DIR/arcade"
+  local link="${XDG_DATA_HOME:-$HOME/.local/share}/tmux/phosphor-arcade"
+  if [[ ! -f $source/phosphor/__main__.py ]]; then
+    [[ ! -e $source/.git ]] || die 'Existing arcade checkout is incomplete. Check its working tree.'
+    (( ! DOCTOR )) || die 'Arcade submodule is not initialized.'
+    run git -C "$SCRIPT_DIR" submodule update --init -- arcade
+  fi
+  if (( ! DRY_RUN )); then
+    [[ -f $source/phosphor/__main__.py ]] || die 'Arcade checkout is incomplete.'
+    python3 -IB -c 'import curses, sys; sys.exit(sys.version_info < (3, 8))' ||
+      die 'Phosphor Arcade needs Python 3.8+ with curses.'
+  fi
+  if [[ -L $link && $(readlink "$link") == "$source" ]]; then
+    ok 'Phosphor Arcade enabled'
+    return
+  fi
+  (( ! DOCTOR )) || die 'Arcade is not enabled for this checkout.'
+  [[ ! -e $link && ! -L $link ]] || die "Refusing to replace $link"
+  run mkdir -p "${link%/*}"
+  run ln -s "$source" "$link"
+}
+
 main() {
   parse_args "$@"
   detect_platform
   parse_profiles
+  local addons_only=1 profile
+  if (( ! DOCTOR )) && [[ -z $RESTORE_DIR ]]; then
+    render_header
+    choose_profiles
+  fi
+  for profile in "${PROFILES[@]:-}"; do
+    [[ $profile == agents || $profile == arcade ]] || addons_only=0
+  done
   if (( DOCTOR )); then
-    if has_profile agents; then
-      setup_agents
-      if (( ${#PROFILES[@]} == 1 )); then return; fi
-    fi
+    if has_profile agents; then setup_agents; fi
+    if has_profile arcade; then setup_arcade; fi
+    if (( addons_only )); then return 0; fi
     doctor
     return
   fi
   if [[ -n $RESTORE_DIR ]]; then show_restore_plan "$RESTORE_DIR"; confirm; restore "$RESTORE_DIR"; return; fi
-  render_header
-  choose_profiles
-  local agents_only=0
-  if has_profile agents && (( ${#PROFILES[@]} == 1 )); then agents_only=1; fi
   collect_packages
   say "Profiles: ${PROFILES[*]}"
-  if (( ! agents_only )); then show_package_plan; fi
+  if (( ! addons_only )); then show_package_plan; fi
   say 'Configuration plan:'
-  if (( ! agents_only )); then show_link_plan; fi
+  if (( ! addons_only )); then show_link_plan; fi
   if has_profile agents; then
     say '  initialize agents if missing and link Pi files under ~/.pi/agent'
     if (( ! NO_PACKAGES )); then say '  install missing Pi and restore agent dependencies with npm'; fi
   fi
+  if has_profile arcade; then
+    say '  initialize arcade if missing and enable Alt-Space A (requires Python 3.8+ with curses)'
+  fi
   (( DRY_RUN )) && say 'Mode: dry run'
   confirm
-  if (( ! agents_only )); then install_packages; fi
+  if (( ! addons_only )); then install_packages; fi
   if (( ! NO_PACKAGES )) && has_profile editor; then install_nvim; fi
   if has_profile agents; then setup_agents; fi
-  if (( agents_only )); then return 0; fi
+  if has_profile arcade; then setup_arcade; fi
+  if (( addons_only )); then return 0; fi
   activate_configs
   setup_editor
   if (( ! DRY_RUN )); then
