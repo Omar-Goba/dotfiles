@@ -198,6 +198,7 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 | Key | Popup |
 | --- | --- |
 | `P` | Workspaces |
+| `S` | Snake (Python 3 with curses). Move with hjkl, WASD or arrows. Space pauses, r restarts after a loss, q exits. |
 | `g` | LazyGit |
 | `d` | LazyDocker if installed, otherwise pick a container with fzf. Enter follows logs, Ctrl-E opens a shell. |
 | `b` | btop |
