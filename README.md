@@ -199,7 +199,7 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 | --- | --- |
 | `H` | Search live tmux bindings by key, table or description. Enter or Esc closes the list without executing anything. |
 | `P` | Workspaces |
-| `S` | Snake (Python 3 with curses). Move with hjkl, WASD or arrows. Space pauses, r restarts after a loss, q exits. |
+| `A` | Phosphor Arcade. Press 1 for Orbit or 2 for Snake. |
 | `g` | LazyGit |
 | `d` | LazyDocker if installed, otherwise pick a container with fzf. Enter follows logs, Ctrl-E opens a shell. |
 | `b` | btop |
@@ -208,6 +208,14 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 
 Use uppercase `D` to detach, `F` to find a window and
 `B` to send the prefix. Reload the bindings with `Alt-Space r`.
+
+The arcade uses Python 3 with curses. Press `q` to return to the menu, then
+`q` again to close. Scores stay in memory. Press `r` after a crash to retry.
+
+- **Orbit** — Steer with h/l, a/d or arrows. Dodge rocks for 25 points on a
+  close pass. Collect cyan `<*>` crystals for 50 points and a boost charge.
+  Space burns a charge to smash through rocks for 100 points each. Press p to pause.
+- **Snake** — Move with hjkl, WASD or arrows. Space pauses and resumes.
 
 ### shell prompt
 
