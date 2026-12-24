@@ -131,8 +131,8 @@ files under `~/.dotfiles-backups/`, and only manages its marked block in `.zshrc
 ./install.sh --doctor
 ./install.sh --restore ~/.dotfiles-backups/<timestamp>
 
-# fetch the Neovim plugins immediately instead of on first launch
-./install.sh --setup-editor
+# install the pinned editor and restore the locked plugin versions
+./install.sh --profile editor --setup-editor
 ```
 
 Profiles are `core` (zsh, Git, search/navigation), `editor` (Neovim), `terminal`
@@ -140,6 +140,31 @@ Profiles are `core` (zsh, Git, search/navigation), `editor` (Neovim), `terminal`
 [Gum](https://github.com/charmbracelet/gum) is already installed, the profile
 picker and confirmation use its interactive UI; otherwise the installer falls
 back to a plain terminal prompt.
+
+### pinned Neovim
+
+The editor profile reads `config/neovim/.nvim-version` and verifies the official
+Linux or macOS archive against `config/neovim/nvim.sha256`. Both x86_64 and
+arm64 are supported. It reuses matching installations in `~/.local/opt` and
+links `~/.local/bin/nvim` to the selected version. Existing system packages
+stay installed. Use `--no-packages` to skip installing the binary.
+
+After pulling a new pin or plugin lockfile, run the following in the repo.
+
+```bash
+./install.sh --profile editor --setup-editor
+exec zsh
+```
+
+Run `./install.sh --doctor` in the new shell to check the active version,
+executable path, config link and lockfile. The optional `--setup-editor` step
+runs `:Lazy restore` against `config/neovim/lazy-lock.json`.
+
+To upgrade, change `.nvim-version` and copy the four archive SHA-256 digests
+from the matching [Neovim release](https://github.com/neovim/neovim/releases)
+into `nvim.sha256`. Reinstall and check startup, LSP and `Space f f` before
+committing both files with any intentional plugin lockfile changes. To roll
+back, restore those files from a known working commit and rerun the same command.
 
 ### coding agents
 
@@ -212,6 +237,7 @@ preserving an existing `.zshrc`, and restoring a collision backup:
 
 ```bash
 ./tests/install-smoke.sh
+./tests/nvim-install.sh
 ```
 
 Run it on a clean macOS host and a clean Debian/Ubuntu host before a release;

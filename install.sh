@@ -35,7 +35,7 @@ Options:
   --no-tui               Use defaults/flags without the interactive chooser
   --yes                  Do not ask for confirmation
   --doctor               Report configuration and dependency health
-  --setup-editor         Synchronize pinned Neovim plugins after installation
+  --setup-editor         Restore locked Neovim plugins after installation
   --restore DIRECTORY    Restore a backup created by this installer
   -h, --help             Show this help
 EOF
@@ -160,12 +160,13 @@ collect_packages() {
   CASKS=()
   if [[ $OS == macos ]]; then
     if has_profile core; then PACKAGES+=(git zsh fzf fd ripgrep zoxide eza); fi
-    if has_profile editor; then PACKAGES+=(neovim); fi
     if has_profile terminal; then PACKAGES+=(tmux gh btop fastfetch uv); fi
     if has_profile writing; then PACKAGES+=(pandoc); CASKS+=(mactex-no-gui); fi
   else
     if has_profile core; then PACKAGES+=(git zsh curl ca-certificates fzf fd-find ripgrep); fi
-    if has_profile editor; then PACKAGES+=(neovim); fi
+    if has_profile editor && ! has_profile core && ! command -v curl >/dev/null; then
+      PACKAGES+=(curl ca-certificates)
+    fi
     if has_profile terminal; then PACKAGES+=(tmux btop); fi
     if has_profile writing; then PACKAGES+=(pandoc texlive-xetex); fi
   fi
@@ -189,14 +190,69 @@ ensure_brew() {
   fi
 }
 
+read_nvim_pin() {
+  local pin="$SCRIPT_DIR/config/neovim/.nvim-version"
+  [[ -r $pin ]] || die "Missing Neovim pin: $pin"
+  NVIM_VERSION=$(<"$pin")
+  [[ $NVIM_VERSION =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || die "Invalid Neovim version in $pin"
+  NVIM_DIR="$HOME/.local/opt/nvim-$NVIM_VERSION"
+}
+
+nvim_version() {
+  "$1" --version | awk 'NR == 1 && $1 == "NVIM" { sub(/^v/, "", $2); print $2 }'
+}
+
+download_nvim() (
+  local platform=linux arch archive expected stage
+  [[ $OS == macos ]] && platform=macos
+  case "$(uname -m)" in
+    x86_64|amd64) arch=x86_64 ;;
+    arm64|aarch64) arch=arm64 ;;
+    *) die "Unsupported Neovim architecture: $(uname -m)" ;;
+  esac
+  archive="nvim-$platform-$arch.tar.gz"
+  expected=$(awk -v name="$archive" '$2 == name {print $1}' "$SCRIPT_DIR/config/neovim/nvim.sha256")
+  [[ $expected =~ ^[0-9a-f]{64}$ ]] || die "Missing or invalid checksum for $archive"
+  command -v curl >/dev/null || die 'Install curl and CA certificates to download Neovim.'
+  mkdir -p "$HOME/.local/opt"
+  stage=$(mktemp -d "$HOME/.local/opt/.nvim.XXXXXX")
+  trap 'rm -rf "$stage"' EXIT
+  cd "$stage"
+  curl -fsSL --retry 3 "https://github.com/neovim/neovim/releases/download/v$NVIM_VERSION/$archive" -o "$archive"
+  if command -v sha256sum >/dev/null; then
+    echo "$expected  $archive" | sha256sum -c -
+  else
+    echo "$expected  $archive" | shasum -a 256 -c -
+  fi
+  mkdir release
+  tar -xzf "$archive" -C release --strip-components=1
+  [[ $(nvim_version ./release/bin/nvim) == "$NVIM_VERSION" ]] || die "Expected Neovim $NVIM_VERSION"
+  mv release "$NVIM_DIR"
+)
+
+install_nvim() {
+  local binary="$NVIM_DIR/bin/nvim" link="$HOME/.local/bin/nvim"
+  if [[ -e $NVIM_DIR || -L $NVIM_DIR ]]; then
+    [[ -x $binary && $(nvim_version "$binary") == "$NVIM_VERSION" ]] ||
+      die "Unexpected contents in $NVIM_DIR. Move it aside and retry."
+    ok "Neovim $NVIM_VERSION already installed"
+  elif (( DRY_RUN )); then
+    say "  [dry-run] Download and verify Neovim $NVIM_VERSION in $NVIM_DIR"
+  else
+    download_nvim
+  fi
+  link_target "$binary" "$link"
+  export PATH="$HOME/.local/bin:$PATH"
+}
+
 install_packages() {
   (( NO_PACKAGES )) && return
-  ((${#PACKAGES[@]})) || return
+  [[ -n ${PACKAGES[*]:-} ]] || return 0
   if [[ $PACKAGE_MANAGER == brew ]]; then
     ensure_brew
     info "Installing ${#PACKAGES[@]} Homebrew formula(s)"
     run brew install "${PACKAGES[@]}"
-    if ((${#CASKS[@]})); then
+    if [[ -n ${CASKS[*]:-} ]]; then
       info "Installing ${#CASKS[@]} Homebrew cask(s)"
       run brew install --cask "${CASKS[@]}"
     fi
@@ -232,7 +288,7 @@ backup_target() {
 
 link_target() {
   local source=$1 target=$2
-  [[ -e $source || -L $source ]] || die "Repository source is missing: $source"
+  [[ -e $source || -L $source || ( $DRY_RUN == 1 && $target == "$HOME/.local/bin/nvim" ) ]] || die "Repository source is missing: $source"
   if [[ -L $target && $(readlink "$target") == "$source" ]]; then
     ok "Linked: $target"
     return
@@ -319,13 +375,22 @@ show_link_plan() {
 
 show_package_plan() {
   (( NO_PACKAGES )) && { say 'Packages: skipped'; return; }
+  if has_profile editor; then
+    read_nvim_pin
+    say "Neovim $NVIM_VERSION: ~/.local/bin/nvim → $NVIM_DIR/bin/nvim"
+    local link="$HOME/.local/bin/nvim"
+    if [[ -e $link || -L $link ]] && [[ $(readlink "$link" || true) != "$NVIM_DIR/bin/nvim" ]]; then
+      say "  backup then replace: $link"
+    fi
+  fi
+  [[ -n ${PACKAGES[*]:-} ]] || return 0
   if [[ $OS == macos ]] && ! command -v brew >/dev/null 2>&1; then
     say 'Package manager: bootstrap Homebrew from its official installer'
   else
     say "Package manager: $PACKAGE_MANAGER"
   fi
   say "Formulae/packages: ${PACKAGES[*]}"
-  if ((${#CASKS[@]})); then say "Casks: ${CASKS[*]}"; fi
+  if [[ -n ${CASKS[*]:-} ]]; then say "Casks: ${CASKS[*]}"; fi
 }
 
 doctor() {
@@ -334,10 +399,26 @@ doctor() {
   for command in zsh git fzf rg; do
     if command -v "$command" >/dev/null 2>&1; then ok "$command: $(command -v "$command")"; else warn "$command is missing"; failed=1; fi
   done
-  if command -v nvim >/dev/null 2>&1; then
-    ok "nvim: $(nvim --version | head -n 1)"
+  read_nvim_pin
+  local active version
+  active=$(command -v nvim || true)
+  version=$(nvim_version nvim 2>/dev/null || true)
+  if [[ $version == "$NVIM_VERSION" ]]; then
+    ok "Neovim $version (pinned)"
   else
-    warn 'nvim is missing; choose the editor profile to install it'
+    warn "Neovim: expected $NVIM_VERSION, found ${version:-missing or unusable}"
+    failed=1
+  fi
+  if [[ -n $active && $active -ef "$NVIM_DIR/bin/nvim" ]]; then
+    ok "Managed Neovim: $active"
+  else
+    warn "Expected $NVIM_DIR/bin/nvim, resolved ${active:-nothing}. Run ./install.sh --profile editor and check PATH."
+    failed=1
+  fi
+  if [[ -s $SCRIPT_DIR/config/neovim/lazy-lock.json ]]; then
+    ok 'Neovim plugin lockfile present'
+  else
+    warn 'Missing Neovim plugin lockfile'; failed=1
   fi
   if [[ $OS == debian ]] && ! command -v fd >/dev/null 2>&1 && ! command -v fdfind >/dev/null 2>&1; then
     warn 'fd/fdfind is missing'; failed=1
@@ -355,18 +436,20 @@ doctor() {
 
 setup_editor() {
   (( SETUP_EDITOR )) || return 0
-  command -v nvim >/dev/null 2>&1 || die 'Neovim is required for --setup-editor.'
-  info 'Synchronizing pinned Neovim plugins'
+  read_nvim_pin
+  [[ -s $SCRIPT_DIR/config/neovim/lazy-lock.json ]] || die 'Missing Neovim plugin lockfile.'
+  info 'Restoring locked Neovim plugins'
   if (( DRY_RUN )); then
-    say '  [dry-run] nvim --headless "+Lazy! sync" +qa'
+    say '  [dry-run] nvim --headless "+Lazy! restore" +qa'
   else
-    NVIM_APPNAME=neovim nvim --headless '+Lazy! sync' +qa
+    [[ $(nvim_version nvim) == "$NVIM_VERSION" ]] || die "Neovim $NVIM_VERSION is required for --setup-editor."
+    NVIM_APPNAME=neovim nvim --headless '+Lazy! restore' +qa
   fi
 }
 
 restore() {
   local source=$1 relative target
-  local -a managed_paths=(.zshrc .config/btop .config/fastfetch .config/gh .config/git .config/neovim .config/tmux)
+  local -a managed_paths=(.local/bin/nvim .zshrc .config/btop .config/fastfetch .config/gh .config/git .config/neovim .config/tmux)
   [[ -d $source ]] || die "Backup directory does not exist: $source"
   info "Restoring backup from $source"
   for relative in "${managed_paths[@]}"; do
@@ -382,7 +465,7 @@ restore() {
 
 show_restore_plan() {
   local source=$1 relative
-  local -a managed_paths=(.zshrc .config/btop .config/fastfetch .config/gh .config/git .config/neovim .config/tmux)
+  local -a managed_paths=(.local/bin/nvim .zshrc .config/btop .config/fastfetch .config/gh .config/git .config/neovim .config/tmux)
   [[ -d $source ]] || die "Backup directory does not exist: $source"
   say "Restore from: $source"
   for relative in "${managed_paths[@]}"; do
@@ -463,6 +546,7 @@ main() {
   (( DRY_RUN )) && say 'Mode: dry run'
   confirm
   if (( ! agents_only )); then install_packages; fi
+  if (( ! NO_PACKAGES )) && has_profile editor; then install_nvim; fi
   if has_profile agents; then setup_agents; fi
   if (( agents_only )); then return 0; fi
   activate_configs

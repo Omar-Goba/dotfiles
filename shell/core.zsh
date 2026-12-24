@@ -11,13 +11,15 @@ export YOLO_VERBOSE=False
 export TF_CPP_MIN_LOG_LEVEL='3'
 export TEXMFHOME="$DOTFILES_DIR/config/templates"
 export TAP_LOG="${TAP_LOG:-$HOME/.taplog}"
-export PATH="$HOME/.local/bin:$PATH"
 
 # Homebrew uses a different prefix on Apple Silicon, Intel macOS, and Linux.
 if command -v brew >/dev/null 2>&1; then
   eval "$(brew shellenv)"
   export HOMEBREW_NO_AUTO_UPDATE=1
 fi
+
+# Keep managed tools ahead of Homebrew after shellenv adjusts PATH.
+export PATH="$HOME/.local/bin:$PATH"
 
 if command -v zoxide >/dev/null 2>&1; then
   eval "$(zoxide init --cmd cd zsh)"
