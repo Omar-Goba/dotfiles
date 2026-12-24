@@ -64,6 +64,7 @@
 ```text
 ┌─ shell/   ── aliases · functions · prompt · startup flow
 ├─ config/  ── neovim · tmux · git · gh · btop · fastfetch · uv
+├─ arcade/  ── optional Phosphor Arcade submodule
 ├─ vendors/ ── external helper scripts (fzf-git, …)
 └─ notes/   ── personal ops notes & playbooks
 ```
@@ -88,6 +89,7 @@
 │  ├─ btop/
 │  ├─ fastfetch/
 │  └─ uv/
+├─ arcade/
 ├─ vendors/
 │  └─ fzf-git/
 └─ notes/
@@ -136,7 +138,7 @@ files under `~/.dotfiles-backups/`, and only manages its marked block in `.zshrc
 ```
 
 Profiles are `core` (zsh, Git, search/navigation), `editor` (Neovim), `terminal`
-(tmux and terminal tools), `writing` (Pandoc and XeLaTeX) and `agents` (Pi). If
+(tmux and terminal tools), `writing` (Pandoc and XeLaTeX), `agents` (Pi) and `arcade` (games). If
 [Gum](https://github.com/charmbracelet/gum) is already installed, the profile
 picker and confirmation use its interactive UI; otherwise the installer falls
 back to a plain terminal prompt.
@@ -182,6 +184,30 @@ Pi keeps its real home directory. See the [standalone guide](https://github.com/
 
 To develop extensions, work on a branch inside `agents/`. Push the child commit first. When ready to update the pinned version, stage `agents` and commit in dotfiles. To return a clean checkout to the recorded revision, run `git submodule update --init -- agents`.
 
+### optional arcade
+
+[Phosphor Arcade](https://github.com/Omar-Goba/phosphor-arcade) is pinned at
+`arcade/`. Default and terminal installs skip it. Even a recursive clone leaves
+the shortcut disabled. Select `arcade` or `all` to opt in.
+
+```bash
+./install.sh --profile arcade
+./install.sh --profile arcade --doctor
+```
+
+The standalone profile needs Git and Python 3.8+ with curses. It initializes a
+missing checkout and creates one local link without changing shell or editor
+settings. Use `--profile core,terminal,arcade` on a new machine to install the
+tmux configuration too. Reload tmux with `Alt-Space r`, then use `Alt-Space A`.
+For standalone play, run `python3 -B -m phosphor` inside `arcade/`.
+
+To disable the shortcut, remove only the opt-in link and reload tmux. This
+keeps the submodule and any local game development intact.
+
+```bash
+unlink "${XDG_DATA_HOME:-$HOME/.local/share}/tmux/phosphor-arcade"
+```
+
 ### workspaces
 
 Run `mux [query]` or press `Alt-Space P` in tmux. Live sessions show their
@@ -199,7 +225,7 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 | --- | --- |
 | `H` | Search live tmux bindings by key, table or description. Enter or Esc closes the list without executing anything. |
 | `P` | Workspaces |
-| `A` | Phosphor Arcade. Press 1 for Orbit or 2 for Snake. |
+| `A` | [Phosphor Arcade](#optional-arcade) when enabled |
 | `g` | LazyGit |
 | `d` | LazyDocker if installed, otherwise pick a container with fzf. Enter follows logs, Ctrl-E opens a shell. |
 | `b` | btop |
@@ -208,14 +234,6 @@ Press `Alt-Space`, then a key. Popups start in the active pane's directory.
 
 Use uppercase `D` to detach, `F` to find a window and
 `B` to send the prefix. Reload the bindings with `Alt-Space r`.
-
-The arcade uses Python 3 with curses. Press `q` to return to the menu, then
-`q` again to close. Scores stay in memory. Press `r` after a crash to retry.
-
-- **Orbit** — Steer with h/l, a/d or arrows. Dodge rocks for 25 points on a
-  close pass. Collect cyan `<*>` crystals for 50 points and a boost charge.
-  Space burns a charge to smash through rocks for 100 points each. Press p to pause.
-- **Snake** — Move with hjkl, WASD or arrows. Space pauses and resumes.
 
 ### shell prompt
 
@@ -247,6 +265,7 @@ preserving an existing `.zshrc`, and restoring a collision backup:
 
 ```bash
 ./tests/install-smoke.sh
+./tests/arcade-smoke.sh
 ./tests/nvim-install.sh
 ```
 
